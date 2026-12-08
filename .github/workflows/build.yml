@@ -54,9 +54,12 @@ jobs:
           --incremental  啟用增量快取（重跑時只處理有變動的檔案）
 
           注意：
-            本資料夾內已包含完整運作所需的 tesseract 執行檔與中英文語言包，
-            不需要另外安裝任何套件。請勿移動或刪除 tesseract-bin/、tessdata/ 這兩個子資料夾。
-          "@ | Out-File -FilePath "PiiScan-Windows\使用說明.txt" -Encoding utf8
+            - 第一次執行可能會跳出「Windows 已保護您的電腦」(SmartScreen) 的警告視窗，
+              這是因為本程式沒有購買微軟的程式碼簽署憑證，並非病毒或惡意程式。
+              請點選視窗中的「其他資訊」，再點選「仍要執行」即可。
+            - 本資料夾內已包含完整運作所需的 tesseract 執行檔與中英文語言包，
+              不需要另外安裝任何套件。請勿移動或刪除 tesseract-bin/、tessdata/ 這兩個子資料夾。
+          "@ | Out-File -FilePath "PiiScan-Windows\README.txt" -Encoding utf8
 
       - name: Zip package
         shell: pwsh

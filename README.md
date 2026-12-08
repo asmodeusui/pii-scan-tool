@@ -16,9 +16,15 @@
 ```bash
 unzip PiiScan-macOS.zip
 cd PiiScan-macOS
+xattr -cr .   # 必做：移除下載隔離標記，否則程式會被系統直接強制關閉、無任何提示
 ./pii_scan --input <資料夾或檔案路徑> --output report.xlsx --workers 8
 ```
-第一次執行若出現「無法確認開發者」，請在 Finder 對 `pii_scan` 按右鍵選「打開」。
+`xattr -cr .` 這步**不能省略**：macOS 會替下載並解壓縮的檔案自動加上「隔離」標記，
+沒有這個標記移除步驟，系統會在你來得及按任何「打開」按鈕之前，就以「簽章驗證失敗」
+直接強制關閉本程式（沒有任何錯誤視窗）。這道指令只是移除標記，不會更動任何檔案內容。
+
+若做完 `xattr -cr .` 後仍跳出「無法確認開發者」的提示視窗，請在 Finder 對 `pii_scan`
+按右鍵選「打開」，或到「系統設定 > 隱私權與安全性」允許執行。
 
 ### Windows 用法
 ```powershell
