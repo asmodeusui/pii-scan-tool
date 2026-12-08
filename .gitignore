@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+build/
+build_macos/
+build_windows/
+dist/
+*.spec
+*.xlsx
+*.cache.json
+.DS_Store
+venv/
+.venv/

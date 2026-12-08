@@ -1,0 +1,69 @@
+name: Build standalone packages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Build pii_scan.exe with PyInstaller
+        run: pyinstaller --onefile --name pii_scan pii_scan.py
+
+      - name: Install Tesseract OCR engine (eng only, via choco)
+        run: choco install tesseract -y --no-progress
+
+      - name: Download Chinese language packs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package\tessdata | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/tesseract-ocr/tessdata/raw/main/chi_tra.traineddata" -OutFile package\tessdata\chi_tra.traineddata
+          Invoke-WebRequest -Uri "https://github.com/tesseract-ocr/tessdata/raw/main/chi_sim.traineddata" -OutFile package\tessdata\chi_sim.traineddata
+
+      - name: Assemble package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package\tesseract-bin | Out-Null
+          $tess = "C:\Program Files\Tesseract-OCR"
+          Copy-Item "$tess\tesseract.exe" package\tesseract-bin\
+          Copy-Item "$tess\*.dll" package\tesseract-bin\ -ErrorAction SilentlyContinue
+          Copy-Item "$tess\tessdata\eng.traineddata" package\tessdata\
+          Copy-Item dist\pii_scan.exe package\
+          Rename-Item package "PiiScan-Windows"
+
+      - name: Add usage notes
+        shell: pwsh
+        run: |
+          @"
+          PII 掃描工具 - Windows 版（免安裝依賴）
+
+          用法（PowerShell 或命令提示字元）：
+            PiiScan-Windows\pii_scan.exe --input <資料夾或檔案路徑> --output report.xlsx --workers 8
+
+          --incremental  啟用增量快取（重跑時只處理有變動的檔案）
+
+          注意：
+            本資料夾內已包含完整運作所需的 tesseract 執行檔與中英文語言包，
+            不需要另外安裝任何套件。請勿移動或刪除 tesseract-bin/、tessdata/ 這兩個子資料夾。
+          "@ | Out-File -FilePath "PiiScan-Windows\使用說明.txt" -Encoding utf8
+
+      - name: Zip package
+        shell: pwsh
+        run: Compress-Archive -Path PiiScan-Windows -DestinationPath PiiScan-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PiiScan-Windows
+          path: PiiScan-Windows.zip
+          retention-days: 90
