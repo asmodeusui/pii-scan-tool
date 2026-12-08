@@ -39,7 +39,7 @@ if not getattr(sys, 'frozen', False):
 from check_pii import scan_text, PATTERNS, Finding  # 複用既有偵測引擎
 
 try:
-    import fitz  # pymupdf
+    import pymupdf as fitz
 except ImportError:
     fitz = None
 
