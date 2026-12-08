@@ -24,12 +24,13 @@ jobs:
       - name: Install Tesseract OCR engine (eng only, via choco)
         run: choco install tesseract -y --no-progress
 
-      - name: Download Chinese language packs
+      - name: Download Chinese language pack
         shell: pwsh
         run: |
+          # 只抓 chi_tra：預設 OCR_LANG 是 chi_tra+eng（不含 chi_sim），見 pii_scan.py。
+          # 文件含簡體中文時使用者可自行補一份 chi_sim.traineddata 進 tessdata/ 並加 --lang。
           New-Item -ItemType Directory -Force -Path package\tessdata | Out-Null
           Invoke-WebRequest -Uri "https://github.com/tesseract-ocr/tessdata/raw/main/chi_tra.traineddata" -OutFile package\tessdata\chi_tra.traineddata
-          Invoke-WebRequest -Uri "https://github.com/tesseract-ocr/tessdata/raw/main/chi_sim.traineddata" -OutFile package\tessdata\chi_sim.traineddata
 
       - name: Assemble package
         shell: pwsh
@@ -52,6 +53,7 @@ jobs:
             PiiScan-Windows\pii_scan.exe --input <資料夾或檔案路徑> --output report.xlsx --workers 8
 
           --incremental  啟用增量快取（重跑時只處理有變動的檔案）
+          --lang chi_tra+chi_sim+eng  文件含簡體中文時加回 chi_sim（預設只有 chi_tra+eng，較快）
 
           注意：
             - 第一次執行可能會跳出「Windows 已保護您的電腦」(SmartScreen) 的警告視窗，
