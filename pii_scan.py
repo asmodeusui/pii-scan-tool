@@ -60,7 +60,7 @@ PDF_EXT = '.pdf'
 TEXT_DENSITY_THRESHOLD = 40   # 該頁文字層字元數高於此門檻，視為文字已足夠，不需 OCR
 FAST_DPI = 150
 FINE_DPI = 300
-OCR_LANG = 'chi_tra+chi_sim+eng'
+OCR_LANG = 'chi_tra+eng'  # 預設不含 chi_sim：純繁體中文文件下更快、也更準（避免簡繁混淆）
 
 EXCLUDED_DIR_NAMES = {'.git', 'node_modules', '__pycache__', '.venv', 'venv'}
 MAX_FILE_SIZE_MB = 200
@@ -639,13 +639,19 @@ def build_excel_report(findings: list[Finding], output_path: str):
 # ---------------------------------------------------------------------------
 
 def main():
+    global OCR_LANG
     parser = argparse.ArgumentParser(description="高效能資料夾級 PII 掃描 + Excel 報告")
     parser.add_argument('--input', required=True, help="要掃描的資料夾或單一檔案路徑")
     parser.add_argument('--output', default='pii_scan_report.xlsx', help="輸出的 Excel 報告路徑")
     parser.add_argument('--workers', type=int, default=max(2, (os.cpu_count() or 4) - 2), help="OCR 平行工作數")
     parser.add_argument('--incremental', action='store_true', help="啟用增量快取，只處理有變動的檔案")
     parser.add_argument('--cache-file', default=None, help="增量快取檔路徑（預設為輸出檔旁 .pii_scan_cache.json）")
+    parser.add_argument('--lang', default=OCR_LANG,
+                         help=f"tesseract 語言包組合，用 + 連接（預設 {OCR_LANG}）。"
+                              "文件含簡體中文時可加回 chi_sim，例如 chi_tra+chi_sim+eng；"
+                              "語言包越多，OCR 越慢。")
     args = parser.parse_args()
+    OCR_LANG = args.lang
 
     cache_path = args.cache_file or (os.path.splitext(args.output)[0] + '.cache.json')
 
